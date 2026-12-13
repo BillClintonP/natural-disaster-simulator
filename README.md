@@ -1,6 +1,6 @@
 # Breakwater / Stage 1
 
-[Play on GitHub Pages](https://billclintonp.github.io/natural-disaster-simulator/) · [Offline browser ZIP](https://github.com/BillClintonP/natural-disaster-simulator/releases/download/stage-1-web-v1/Breakwater-Web.zip) · [Windows ZIP](https://github.com/BillClintonP/natural-disaster-simulator/releases/download/stage-1-web-v1/Breakwater-Windows.zip)
+[Play on GitHub Pages](https://billclintonp.github.io/natural-disaster-simulator/) · [Offline browser ZIP](https://github.com/BillClintonP/natural-disaster-simulator/raw/refs/heads/downloads/Breakwater-Web.zip) · [Windows ZIP](https://github.com/BillClintonP/natural-disaster-simulator/raw/refs/heads/downloads/Breakwater-Windows.zip)
 
 This first-person training course is the foundation for a university natural disaster simulator. Explore the lookout, jump barriers and crouch tunnel. Disasters and NPCs are reserved for later stages.
 
@@ -51,6 +51,12 @@ With Python 3 and Godot 4.7.2 plus matching templates, import as above and run
 
     python3 tools/build_web.py
 
-Commit the generated docs/index.html with your changes. GitHub Pages publishes the docs directory on main. Keep .nojekyll and the license files. The browser smoke test uses Python Playwright with Chromium installed and runs with networking disabled for file URLs.
+Commit the generated docs/index.html with your changes. GitHub Pages serves the root of the gh-pages branch. After testing and committing on main, publish the exact docs tree with a new commit. Keep .nojekyll and the license files.
+
+    git fetch origin gh-pages
+    deploy=$(git commit-tree HEAD:docs -p origin/gh-pages -m "Publish $(git rev-parse --short HEAD)")
+    git push origin "$deploy:refs/heads/gh-pages"
+
+The downloads branch holds the ZIPs and their SHA-256 checksums independently of the source tree. The browser smoke test uses Python Playwright with Chromium installed and runs with networking disabled for file URLs.
 
     python3 tests/browser.py "file://$(pwd)/docs/index.html"
