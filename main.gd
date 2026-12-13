@@ -17,6 +17,9 @@ var elapsed=0.0
 var samples=0
 var timer=0.0
 var applied_size=-1
+var web_start
+var web_pause
+var web_running=false
 
 func _ready():
 	process_mode=PROCESS_MODE_ALWAYS
@@ -36,7 +39,22 @@ func _ready():
 	panel.resized.connect(_on_resize)
 	load_options()
 	apply_options()
-	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	if OS.has_feature("web"):
+		web_start=JavaScriptBridge.create_callback(start_browser)
+		web_pause=JavaScriptBridge.create_callback(pause_browser)
+		get_tree().paused=true
+		JavaScriptBridge.get_interface("window").gameReady(web_start,web_pause)
+	else:
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+func start_browser(_args):
+	web_running=true
+	timer=0.0
+	pause_game(false)
+
+func pause_browser(_args):
+	if web_running and not get_tree().paused:
+		pause_game(true)
 
 func defaults():
 	settings=DEFAULTS.duplicate()
@@ -108,6 +126,9 @@ func apply_options():
 	if DisplayServer.get_name()=="headless": return
 	var win=get_window()
 	var size=SIZES[settings.resolution]
+	if OS.has_feature("web"):
+		win.scaling_3d_scale=minf(1.0,float(size.y)/maxi(1,win.size.y))
+		return
 	if settings.fullscreen:
 		win.mode=Window.MODE_FULLSCREEN
 		win.scaling_3d_scale=minf(1.0,float(size.y)/maxi(1,win.size.y))
@@ -132,10 +153,11 @@ func pause_game(state):
 	else: save_options()
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and not get_tree().paused:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and (not OS.has_feature("web") or web_running) and is_node_ready() and not get_tree().paused:
 		pause_game(true)
 
 func _input(event):
+	if OS.has_feature("web") and not web_running: return
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	if waiting!="":
 		if event.keycode==KEY_ESCAPE: message=""
@@ -185,6 +207,9 @@ func button(line,x,y,w,callback,primary=false):
 	return place(b,x,y,w,36)
 
 func change(k):
+	if OS.has_feature("web") and k=="fullscreen":
+		JavaScriptBridge.get_interface("window").toggleScreen()
+		return
 	if settings[k] is bool: settings[k]=not settings[k]
 	else: settings[k]=(settings[k]+1)%4
 	apply_options()
@@ -208,6 +233,8 @@ func menu():
 	var q=names[settings.quality]
 	if settings.quality==0: q+="  /  "+(names[detected] if elapsed>=3 else "Sampling")
 	var dims=SIZES[settings.resolution]
+	if OS.has_feature("web"):
+		settings.fullscreen=JavaScriptBridge.eval("!!document.fullscreenElement",true)
 	var rows=[
 		["Graphics",q,"quality"],["Resolution","%d × %d"%[dims.x,dims.y],"resolution"],
 		["Fullscreen","On" if settings.fullscreen else "Off","fullscreen"],
@@ -239,7 +266,15 @@ func menu():
 	button("Resume",x+36,y+543,183,pause_game.bind(false),true)
 	button("Reset position",x+231,y+543,180,func(): player.reset(); pause_game(false))
 	button("Restore defaults",x+423,y+543,188,func(): defaults(); menu())
-	button("Save & exit",x+706,y+543,166,func(): save_options(); get_tree().quit())
+	if OS.has_feature("web"):
+		button("Save settings",x+706,y+543,166,save_web)
+	else:
+		button("Save & exit",x+706,y+543,166,func(): save_options(); get_tree().quit())
+
+func save_web():
+	message="Saved for this browser if local storage is enabled."
+	save_options()
+	menu()
 
 func bind_key(action):
 	waiting=action
@@ -248,6 +283,7 @@ func bind_key(action):
 
 func _on_resize():
 	if panel.visible: menu()
+	if OS.has_feature("web"): apply_options()
 
 func _exit_tree():
 	if is_node_ready(): save_options()
