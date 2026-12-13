@@ -1,0 +1,11 @@
+BREAKWATER / Stage 1
+Extract the ZIP and double-click index.html. All game data is in that file.
+Use a current desktop browser with WebAssembly, WebGL 2 and hardware acceleration.
+No local web server, browser extension, sign-in or internet access is required.
+If school policies block local files, use the approved GitHub Pages address.
+
+Click Enter training to capture the mouse. Press Esc to release it and pause.
+Click Resume to return. WASD moves, Shift sprints, Ctrl crouches, Space jumps
+and R resets. Click settings values to change them. Some browser shortcuts
+can take priority over a binding, including F3. Settings persistence depends
+on the browser's local storage policy. Use the menu to toggle FPS if needed.
