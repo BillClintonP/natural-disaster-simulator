@@ -38,6 +38,13 @@ func run():
 	check(w.keys.forward==KEY_W,"restore default")
 	w.pause_game(false)
 	check(not paused and not w.panel.visible,"resume")
+	var toggle=InputEventKey.new()
+	toggle.pressed=true
+	toggle.physical_keycode=KEY_F3
+	w._input(toggle)
+	check(not w.settings.fps,"F3 hides counter")
+	w._input(toggle)
+	check(w.settings.fps,"F3 restores counter")
 	w.player.position=Vector3(21.5,0.05,7)
 	Input.action_press("duck")
 	Input.action_press("forward")
@@ -51,7 +58,7 @@ func run():
 		w.player.position=Vector3(3,4,1)
 		w.player.velocity=Vector3(0,-6,1)
 		w.player.reset()
-		stable=stable and w.player.position.is_equal_approx(w.player.SPAWN) and w.player.velocity==Vector3.ZERO
+		stable=stable and not w.player.crouched and is_equal_approx(w.player.eye.position.y,1.62) and w.player.position.is_equal_approx(w.player.SPAWN) and w.player.velocity==Vector3.ZERO
 		await physics_frame
 	check(stable and w.player.position.distance_to(w.player.SPAWN)<0.1,"20 resets")
 	print(count-failures,"/",count)
