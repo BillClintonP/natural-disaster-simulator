@@ -15,6 +15,7 @@ func run():
 		quit(1)
 		return
 	var world = load("res://main.tscn").instantiate()
+	world.save_path="user://course-test.cfg"
 	root.add_child(world)
 	await frames(20)
 	var p = world.get_node("Player")

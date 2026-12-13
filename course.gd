@@ -7,7 +7,7 @@ func paint(c):
 	if not mats.has(c):
 		var m = StandardMaterial3D.new()
 		m.albedo_color = Color(c)
-		m.roughness = 0.88
+		m.roughness = 0.92
 		mats[c] = m
 	return mats[c]
 
@@ -36,8 +36,12 @@ func _ready():
 	sun.rotation_degrees=Vector3(-44,38,0)
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=65
+	for x in [-5.12,5.12]:
+		for i in 16:
+			var wall_h=(i+1)*3.0/16
+			block(x,wall_h/2,3-(i+0.5)*7/16,0.24,wall_h,7.0/16,INK,true)
 	block(0,-0.25,0,60,0.5,60,"b4b8b6",true)
-	block(-17,4,10,10,8,15,"eee7dd",true)
+	
 	block(0,1.5,-9,14,3,10,"e4ded2",true)
 	for x in [-3,3]:
 		var center = Vector3(x,1.4,-0.04)
@@ -88,6 +92,12 @@ func tree(x,z,h):
 		var a=i*2.4
 		var pt=Vector3(x+cos(a)*h*0.16,h*(0.58+i*0.065),z+sin(a)*h*0.16)
 		var leaf=round_part(pt,h*0.23,h*0.14,h*0.32,["286355","377657","44915a","589544","7cae51","97bd59"][i],7)
+		var canopy=SphereMesh.new()
+		canopy.radius=h*0.245
+		canopy.height=h*0.47
+		canopy.radial_segments=7
+		canopy.rings=4
+		leaf.mesh=canopy
 		leaf.rotation=Vector3(cos(a)*0.5,a,sin(a)*0.5)
 
 func building(x,z,w,d,floors):
@@ -111,19 +121,19 @@ func decorate():
 	env.background_mode=Environment.BG_SKY
 	env.sky=Sky.new()
 	var sky=ProceduralSkyMaterial.new()
-	sky.sky_top_color=Color("2773bb")
+	sky.sky_top_color=Color("185eac")
 	sky.sky_horizon_color=Color("c1eafb")
-	sky.sky_curve=0.32
+	sky.sky_curve=0.19
 	env.sky.sky_material=sky
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("c6def4")
-	env.ambient_light_energy=0.64
+	env.ambient_light_energy=0.35
 	env.fog_enabled=true
-	env.fog_density=0.0024
+	env.fog_density=0.0016
 	env.fog_light_color=Color("c5e5f2")
 	get_viewport().world_3d.environment=env
 	sun.light_color=Color("fff3db")
-	sun.light_energy=1.04
+	sun.light_energy=0.57
 	sun.shadow_normal_bias=0.8
 	var rng=RandomNumberGenerator.new()
 	rng.seed=15
@@ -143,6 +153,9 @@ func decorate():
 	round_part(Vector3(48,17.3,0),1.52,1.52,2.2,"ffe295")
 	round_part(Vector3(48,19,0),2,0.15,1.6,ORANGE)
 	# Streets and waterfront
+	for j in range(-28,30,4):
+		block(j,0.002,0,0.025,0.003,60,"919a9b")
+		block(0,0.002,j,60,0.003,0.025,"919a9b")
 	block(0,0.005,0,14,0.01,60,"50606b")
 	for side in [-1,1]:
 		block(6.6*side,0.015,0,0.09,0.012,60,WHITE)
@@ -185,11 +198,11 @@ func decorate():
 	for i in range(3):
 		block(0,1.85-i*0.12,3.1,1.28,0.035,0.02,WHITE)
 	for x in [-5.12,5.12]:
-		block(x,1.5,-0.53,0.24,3,7,INK,true)
-		block(x,1.52,-0.5,0.27,0.09,sqrt(58),ORANGE,atan(3.0/7))
+		block(x,1.5,-0.53,0.24,0.2,sqrt(58),INK,true,atan(3.0/7))
+		block(x,1.62,-0.5,0.27,0.09,sqrt(58),ORANGE,atan(3.0/7))
 	for i in 16:
 		block(-3,(i+1)*3.0/16,3-i*7.0/16,3.99,0.042,0.055,ORANGE)
-	for x in [1.19,4.81]: block(x,1.52,-0.5,0.12,0.024,sqrt(58),TEAL,atan(3.0/7))
+	for x in [1.19,4.81]: block(x,1.62,-0.5,0.12,0.024,sqrt(58),TEAL,atan(3.0/7))
 	for x in [-3,3]:
 		for side in [-1,1]:
 			block(x+side*0.26,0.03,4,0.19,0.01,0.91,WHITE).rotation.y=side*0.77

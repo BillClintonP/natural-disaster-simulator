@@ -2,7 +2,11 @@ extends SceneTree
 func _initialize(): call_deferred("run")
 func run():
 	var w = load("res://main.tscn").instantiate()
+	w.save_path="user://screens.cfg"
 	root.add_child(w)
+	w.settings.quality=3
+	w.settings.fps=false
+	w.apply_options()
 	await physics_frame
 	if not w.course.has_node("Beacon"):
 		print("FAIL navigation landmark missing")
@@ -12,7 +16,7 @@ func run():
 	for shot in ["Start","Lookout","Court","Settings"]:
 		if shot=="Lookout":
 			p.position=Vector3(1,3.03,-9)
-			p.rotation.y=-1.1
+			p.rotation.y=-1.77
 			p.eye.rotation.x=-0.12
 		if shot=="Court":
 			p.position=Vector3(6,0.03,18)
