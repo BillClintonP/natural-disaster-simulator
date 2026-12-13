@@ -16,8 +16,8 @@ func run():
 	for shot in ["Start","Lookout","Court","Settings"]:
 		if shot=="Lookout":
 			p.position=Vector3(1,3.03,-9)
-			p.rotation.y=-1.77
-			p.eye.rotation.x=-0.12
+			p.rotation.y=-1.57
+			p.eye.rotation.x=-0.055
 		if shot=="Court":
 			p.position=Vector3(6,0.03,18)
 			p.rotation.y=0.58
@@ -25,8 +25,8 @@ func run():
 			if not w.has_method("pause_game"): break
 			w.pause_game(true)
 		p.reset_physics_interpolation()
-		for i in 6: await process_frame
+		for i in 4: await process_frame
 		await RenderingServer.frame_post_draw
 		var img=root.get_texture().get_image()
-		print(shot," ",img.get_size()," ",img.save_png("/workspace/"+shot+".png"))
+		print(shot," ",img.get_size()," ",img.save_png(ProjectSettings.globalize_path("res://../"+shot+".png")))
 	quit()

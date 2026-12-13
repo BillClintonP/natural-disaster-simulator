@@ -43,6 +43,10 @@ func run():
 	check(p.eye.position.y>1.5,"stand")
 	p.look(Vector2(100,10000))
 	check(p.rotation.y<0 and abs(p.eye.rotation.x)<PI/2,"camera rotation and clamp")
+	for x in [4.81,-3.0]:
+		var ray=PhysicsRayQueryParameters3D.create(Vector3(x,4,2),Vector3(x,-1,2))
+		var surface=p.get_world_3d().direct_space_state.intersect_ray(ray)
+		check(abs(surface.position.y-3.0/7.0)<0.04,"correct incline at "+str(x))
 	for x in [-3,3]:
 		p.position=Vector3(x,0.05,4)
 		p.rotation=Vector3.ZERO

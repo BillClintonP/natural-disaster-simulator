@@ -44,7 +44,7 @@ func _ready():
 	
 	block(0,1.5,-9,14,3,10,"e4ded2",true)
 	for x in [-3,3]:
-		var center = Vector3(x,1.4,-0.04)
+		var center = Vector3(x,1.4,-0.54)
 		var angle = atan(3.0/7)
 		if x==3:
 			block(x,center.y,center.z,4,0.2,sqrt(58),"a7b3b7",true,angle)
@@ -129,6 +129,7 @@ func decorate():
 	env.ambient_light_color=Color("c6def4")
 	env.ambient_light_energy=0.35
 	env.fog_enabled=true
+	env.fog_sky_affect=0.12
 	env.fog_density=0.0016
 	env.fog_light_color=Color("c5e5f2")
 	get_viewport().world_3d.environment=env
@@ -146,12 +147,12 @@ func decorate():
 	for i in 170:
 		block(rng.randf_range(-80,80),-1.48,rng.randf_range(-85,85),rng.randf_range(1,6),0.02,0.18,"91dcd4")
 	# East breakwater lighthouse
-	round_part(Vector3(48,-1,0),10,7,4,"596e74")
+	round_part(Vector3(48,-1,-9),10,7,4,"596e74")
 	for i in 5:
-		round_part(Vector3(48,2.5+i*3,0),3-i*0.3,2.7-i*0.3,3,WHITE if i%2==0 else ORANGE)
-	round_part(Vector3(48,16,0),2.6,2.6,0.55,INK).name="Beacon"
-	round_part(Vector3(48,17.3,0),1.52,1.52,2.2,"ffe295")
-	round_part(Vector3(48,19,0),2,0.15,1.6,ORANGE)
+		round_part(Vector3(48,2.5+i*3,-9),3-i*0.3,2.7-i*0.3,3,WHITE if i%2==0 else ORANGE)
+	round_part(Vector3(48,16,-9),2.6,2.6,0.55,INK).name="Beacon"
+	round_part(Vector3(48,17.3,-9),1.52,1.52,2.2,"ffe295")
+	round_part(Vector3(48,19,-9),2,0.15,1.6,ORANGE)
 	# Streets and waterfront
 	for j in range(-28,30,4):
 		block(j,0.002,0,0.025,0.003,60,"919a9b")
@@ -182,6 +183,7 @@ func decorate():
 	for i in 10: building(-42-i%3*12,-38+i*10,9,9,4+i%5)
 	for z in [-23,-14,-6,4,12,21,27]:
 		for x in [-9.7,11.3,25]:
+			if x>0 and z in [-14,-6]: continue
 			if z==21 and x==25: continue
 			block(x,0.24,z,2.6,0.48,4.8,"eee8d8",true)
 			block(x,0.51,z,2.4,0.08,4.6,"72a44f")
@@ -199,10 +201,10 @@ func decorate():
 		block(0,1.85-i*0.12,3.1,1.28,0.035,0.02,WHITE)
 	for x in [-5.12,5.12]:
 		block(x,1.5,-0.53,0.24,0.2,sqrt(58),INK,true,atan(3.0/7))
-		block(x,1.62,-0.5,0.27,0.09,sqrt(58),ORANGE,atan(3.0/7))
+		block(x,1.62,-0.5,0.27,0.09,sqrt(58),ORANGE,false,atan(3.0/7))
 	for i in 16:
 		block(-3,(i+1)*3.0/16,3-i*7.0/16,3.99,0.042,0.055,ORANGE)
-	for x in [1.19,4.81]: block(x,1.62,-0.5,0.12,0.024,sqrt(58),TEAL,atan(3.0/7))
+	for x in [1.19,4.81]: block(x,1.62,-0.5,0.12,0.024,sqrt(58),TEAL,false,atan(3.0/7))
 	for x in [-3,3]:
 		for side in [-1,1]:
 			block(x+side*0.26,0.03,4,0.19,0.01,0.91,WHITE).rotation.y=side*0.77
