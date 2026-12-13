@@ -1,0 +1,40 @@
+BREAKWATER  /  01     Training Grounds
+First-person movement prototype for the natural disaster simulator
+
+Windows 10 or 11, x64, OpenGL 3.3 capable graphics driver
+Extract the whole ZIP and launch Breakwater.exe. Keep Breakwater.pck
+beside it. No installer, game account, downloads or administrator access
+are required by the game. Copy the entire folder to transfer it.
+The executable is unsigned. Follow school software policies if it is blocked.
+
+Start on the crosswalk approach. Walk up the left stairs and come down
+the right ramp. Turn toward the lighthouse to find the teal jump barriers
+and orange crouch tunnel on the waterfront. The buildings are scenery.
+This build contains no disasters, NPCs, scoring or timed objectives.
+
+W A S D       Move                Mouse      Look
+Left Shift    Hold to sprint      Space      Jump
+Ctrl          Hold to crouch      R          Return to start
+F3            Show or hide FPS    Esc        Settings / resume
+
+Click a setting to cycle values. Select a binding and press a new key.
+Esc cancels rebinding. Use the slider to adjust sensitivity.
+Preferences are saved per Windows user in
+%APPDATA%\Godot\app_userdata\Breakwater\preferences.cfg
+Use Restore defaults or rename the preferences file with the game closed.
+
+Auto starts at Very Low. After three seconds of unpaused play, the game
+uses local frame timing and reported RAM to select shadow and antialiasing
+quality. The estimate is approximate. For slower PCs select Very Low
+and 1280 x 720, then try 960 x 540 if needed. Fullscreen scales the 3D
+view to the selected target height up to the native display size.
+Windowed sizes are limited to the usable desktop. VSync depends on driver.
+
+School computer check
+1. Disconnect from the internet before first launch. Use a standard account.
+2. Check walking, diagonal movement, sprint, jump and low clearance.
+3. Toggle fullscreen and FPS. Check the lowest FPS during a one-minute
+   circuit in Very Low at 720p. Target 30 FPS or higher.
+4. Rebind a key, change sensitivity and use Save & exit. Reopen to confirm.
+5. Copy the folder to a second PC and repeat. Record Windows version,
+   CPU, GPU, RAM, graphics driver and any launch messages.

@@ -46,9 +46,13 @@ func run():
 	Input.action_release("forward")
 	for i in 20: await physics_frame
 	check(w.player.crouched and w.player.position.z<5,"ceiling prevents standing")
+	var stable=true
 	for i in 20:
+		w.player.position=Vector3(3,4,1)
+		w.player.velocity=Vector3(0,-6,1)
 		w.player.reset()
+		stable=stable and w.player.position.is_equal_approx(w.player.SPAWN) and w.player.velocity==Vector3.ZERO
 		await physics_frame
-	check(w.player.position.is_equal_approx(w.player.SPAWN) or w.player.position.y>=0,"20 resets")
+	check(stable and w.player.position.distance_to(w.player.SPAWN)<0.1,"20 resets")
 	print(count-failures,"/",count)
 	quit(int(failures>0))
