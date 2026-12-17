@@ -17,7 +17,7 @@ func run():
 		quit(1)
 		return
 	w.sample_rate(54.0)
-	check(w.scale_factor<1 and w.detected==1,"54 FPS triggers lighter rendering")
+	check(w.scale_factor<1 and w.course.cheap,"54 FPS triggers lighter rendering")
 	for i in 10: w.sample_rate(12.0)
 	check(w.scale_factor>=0.5,"lower bound on image quality")
 	var low=w.scale_factor
@@ -29,4 +29,10 @@ func run():
 	w.apply_options()
 	w.sample_rate(18.0)
 	check(w.course.sun.shadow_enabled and root.scaling_3d_scale==1.0,"manual override")
+	if w.has_method("initial_resolution"):
+		check(w.initial_resolution("llvmpipe (LLVM 19.1.7)",false)==0,"smaller window for software graphics")
+		check(w.initial_resolution("Intel UHD Graphics",false)==1,"720p for hardware graphics")
+		check(w.initial_resolution("WebKit WebGL",true)==1,"browser scales independently")
+	else:
+		check(false,"graphics-aware starting resolution")
 	quit(int(failures>0))

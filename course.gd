@@ -2,6 +2,18 @@ extends Node3D
 var solid = StaticBody3D.new()
 var sun = DirectionalLight3D.new()
 var mats = {}
+var batches = []
+var cheap = false
+
+func fast_render(enabled):
+	if cheap==enabled: return
+	cheap=enabled
+	for pair in batches:
+		pair[0].material_override = pair[1] if enabled else pair[2]
+	var env=get_viewport().world_3d.environment
+	env.fog_enabled=not enabled
+	sun.visible=not enabled
+
 
 func paint(c):
 	if not mats.has(c):
@@ -95,8 +107,8 @@ func tree(x,z,h):
 		var canopy=SphereMesh.new()
 		canopy.radius=h*0.245
 		canopy.height=h*0.47
-		canopy.radial_segments=7
-		canopy.rings=4
+		canopy.radial_segments=6
+		canopy.rings=2
 		leaf.mesh=canopy
 		leaf.rotation=Vector3(cos(a)*0.5,a,sin(a)*0.5)
 
@@ -139,12 +151,12 @@ func decorate():
 	var rng=RandomNumberGenerator.new()
 	rng.seed=15
 	block(0,-1.6,0,740,0.2,740,"229ab0")
-	for i in 88:
+	for i in 30:
 		var a=i*2.4
 		var dist=rng.randf_range(110,210)
 		var h=rng.randf_range(18,65)
 		round_part(Vector3(cos(a)*dist,-5,sin(a)*dist),rng.randf_range(42,85),6,h*1.7,["60889a","507f8a","638990"][i%3],8)
-	for i in 170:
+	for i in 65:
 		block(rng.randf_range(-80,80),-1.48,rng.randf_range(-85,85),rng.randf_range(1,6),0.02,0.18,"91dcd4")
 	# East breakwater lighthouse
 	round_part(Vector3(48,-1,-9),10,7,4,"596e74")
@@ -180,7 +192,10 @@ func decorate():
 	building(-19,24,15,9,2)
 	building(16,-22,13,11,3)
 	building(20,23,14,10,2)
-	for i in 10: building(-42-i%3*12,-38+i*10,9,9,4+i%5)
+	for i in 10:
+		var h=14+i%5*4
+		block(-42-i%3*12,h/2,-38+i*10,9,h,9,"537484")
+		block(-42-i%3*12,h,-38+i*10,9.3,0.6,9.3,WHITE)
 	for z in [-23,-14,-6,4,12,21,27]:
 		for x in [-9.7,11.3,25]:
 			if x>0 and z in [-14,-6]: continue
@@ -234,5 +249,9 @@ func batch():
 	for mat in groups:
 		var mi=MeshInstance3D.new()
 		mi.mesh=groups[mat].commit()
+		var fast=ShaderMaterial.new()
+		fast.shader=preload("res://fast.gdshader")
+		fast.set_shader_parameter("base_color",mat.albedo_color)
+		batches.append([mi,fast,mat])
 		mi.material_override=mat
 		add_child(mi)

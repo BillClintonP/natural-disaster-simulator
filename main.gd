@@ -12,9 +12,13 @@ var panel=Control.new()
 var hud=preload("res://hud.gd").new()
 var waiting=""
 var message=""
-var detected=1
-var elapsed=0.0
-var samples=0
+const TARGET_FPS = 60
+var scale_factor = 1.0
+var samples = 0
+var stable_windows = 0
+var sample_start = 0
+var hud_age = 0.0
+var elapsed = 0.0
 var timer=0.0
 var applied_size=-1
 var web_start
@@ -62,8 +66,21 @@ func pause_browser(_args):
 	if web_running and not get_tree().paused:
 		pause_game(true)
 
+func initial_resolution(adapter:String, web:bool):
+	if not web:
+		for name in ["llvmpipe","softpipe","swiftshader","microsoft basic render"]:
+			if adapter.to_lower().contains(name): return 0
+	return DEFAULTS.resolution
+
+func default_settings():
+	var options=DEFAULTS.duplicate()
+	options.resolution=initial_resolution(RenderingServer.get_video_adapter_name(),OS.has_feature("web"))
+	return options
+
 func defaults():
-	settings=DEFAULTS.duplicate()
+	scale_factor=1.0
+	stable_windows=0
+	settings=default_settings()
 	keys=KEYS.duplicate()
 	apply_options()
 
@@ -75,7 +92,7 @@ func save_options():
 
 func load_options():
 	var file=ConfigFile.new()
-	settings=DEFAULTS.duplicate()
+	settings=default_settings()
 	keys=KEYS.duplicate()
 	if file.load(save_path)!=OK: return
 	var stored=file.get_value("game","settings",{})
@@ -101,21 +118,52 @@ func rebind(action,code):
 	apply_options()
 	return true
 
-func auto_level(rate,ram):
-	if ram<=4 or rate<40: return 1
-	return 3 if rate>=58 and ram>=8 else 2
+# React quickly to sustained dips, then require several stable seconds before
+# raising resolution again. Use wall time so physics catch-up cannot mask stalls.
+func sample_rate(rate):
+	if settings.quality!=0: return
+	var old=scale_factor
+	if rate < TARGET_FPS-3:
+		stable_windows=0
+		scale_factor=maxf(0.5,scale_factor-(0.25 if rate<40 else 0.1))
+	elif rate >= TARGET_FPS-1:
+		stable_windows+=1
+		if stable_windows>=5:
+			scale_factor=minf(1.0,scale_factor+0.05)
+			stable_windows=0
+	else:
+		stable_windows=0
+	if old!=scale_factor: update_scale()
 
 func _process(dt):
 	if get_tree().paused: return
+	var was_hint=timer<14
 	timer+=dt
-	if elapsed<3.0 and DisplayServer.get_name()!="headless":
-		elapsed+=dt
-		if elapsed>0.8: samples+=1
-		if elapsed>=3.0:
-			var ram=OS.get_memory_info().get("physical",0)
-			detected=auto_level(samples/(elapsed-0.8),round(float(ram)/1073741824))
-			apply_options()
-	hud.queue_redraw()
+	hud_age+=dt
+	if (settings.fps and hud_age>=0.5) or was_hint!=(timer<14):
+		hud.queue_redraw()
+		hud_age=0.0
+	if settings.quality!=0 or DisplayServer.get_name()=="headless": return
+	elapsed+=dt
+	if elapsed<0.6: return
+	var now=Time.get_ticks_usec()
+	if sample_start==0:
+		sample_start=now
+		return
+	samples+=1
+	var span=(now-sample_start)/1000000.0
+	if span>=1.0:
+		sample_rate(samples/span)
+		sample_start=now
+		samples=0
+
+func update_scale():
+	var win=get_window()
+	var size=SIZES[settings.resolution]
+	var limit=minf(1.0,float(size.y)/maxi(1,win.size.y))
+	var factor=scale_factor if settings.quality==0 else 1.0
+	# Keep lettering and controls sharp by scaling only the world.
+	win.scaling_3d_scale=clampf(maxf(minf(limit,360.0/maxi(1,win.size.y)),limit*factor),0.1,1.0)
 
 func apply_options():
 	for action in keys:
@@ -125,7 +173,9 @@ func apply_options():
 		key.physical_keycode=keys[action]
 		InputMap.action_add_event(action,key)
 	player.sensitivity=0.002*settings.sensitivity
-	var level=detected if settings.quality==0 else settings.quality
+	var level=settings.quality
+	course.fast_render(level<=1)
+	hud.queue_redraw()
 	course.sun.shadow_enabled=settings.shadows and level>1
 	course.sun.directional_shadow_max_distance=55 if level==3 else 24
 	get_viewport().msaa_3d=Viewport.MSAA_2X if level==3 else Viewport.MSAA_DISABLED
@@ -133,11 +183,11 @@ func apply_options():
 	var win=get_window()
 	var size=SIZES[settings.resolution]
 	if OS.has_feature("web"):
-		win.scaling_3d_scale=minf(1.0,float(size.y)/maxi(1,win.size.y))
+		update_scale()
 		return
 	if settings.fullscreen:
 		win.mode=Window.MODE_FULLSCREEN
-		win.scaling_3d_scale=minf(1.0,float(size.y)/maxi(1,win.size.y))
+		update_scale()
 		applied_size=-1
 	elif applied_size!=settings.resolution:
 		win.mode=Window.MODE_WINDOWED
@@ -147,8 +197,11 @@ func apply_options():
 		win.size=Vector2i(Vector2(size)*ratio)
 		win.position=area.position+(area.size-win.size)/2
 		applied_size=settings.resolution
+	update_scale()
 
 func pause_game(state):
+	sample_start=0
+	samples=0
 	get_tree().paused=state
 	panel.visible=state
 	hud.visible=not state
@@ -178,6 +231,7 @@ func _input(event):
 		pause_game(not get_tree().paused)
 	elif not get_tree().paused and event.is_action_pressed("fps"):
 		settings.fps=not settings.fps
+		hud.queue_redraw()
 		save_options()
 	else: return
 	get_viewport().set_input_as_handled()
@@ -240,20 +294,20 @@ func menu():
 	rect(x+468,y+112,1,375,"365261")
 	var names=["Auto","Very Low","Low","Medium"]
 	var q=names[settings.quality]
-	if settings.quality==0: q+="  /  "+(names[detected] if elapsed>=3 else "Sampling")
+	if settings.quality==0: q="Auto  /  60 FPS"
 	var dims=SIZES[settings.resolution]
 	if OS.has_feature("web"):
 		settings.fullscreen=JavaScriptBridge.eval("!!document.fullscreenElement",true)
 	var rows=[
 		["Graphics",q,"quality"],["Resolution","%d × %d"%[dims.x,dims.y],"resolution"],
 		["Fullscreen","On" if settings.fullscreen else "Off","fullscreen"],
-		["Shadows",("On" if settings.shadows else "Off") if (detected if settings.quality==0 else settings.quality)>1 else "Off in Very Low","shadows"],
+		["Shadows",("On" if settings.shadows else "Off") if settings.quality>1 else "Off in "+names[settings.quality],"shadows"],
 		["FPS counter","On" if settings.fps else "Off","fps"]]
 	for i in rows.size():
 		var row=rows[i]
 		label(row[0],x+36,y+151+i*49)
 		var control=button(row[1],x+214,y+145+i*49,210,change.bind(row[2]))
-		if i==3 and row[1]=="Off in Very Low": control.disabled=true
+		if i==3 and settings.quality<=1: control.disabled=true
 	var sens=label("Mouse sensitivity   %.1f×"%settings.sensitivity,x+36,y+406)
 	var slider=HSlider.new()
 	slider.min_value=0.2
@@ -292,7 +346,7 @@ func bind_key(action):
 
 func _on_resize():
 	if panel.visible: menu()
-	if OS.has_feature("web"): apply_options()
+	update_scale()
 
 func _exit_tree():
 	if is_node_ready(): save_options()
