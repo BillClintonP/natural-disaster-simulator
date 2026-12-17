@@ -23,18 +23,17 @@ Preferences are saved per Windows user in
 %APPDATA%\Godot\app_userdata\Breakwater\preferences.cfg
 Use Restore defaults or rename the preferences file with the game closed.
 
-Auto starts at Very Low. After three seconds of unpaused play, the game
-uses local frame timing and reported RAM to select shadow and antialiasing
-quality. The estimate is approximate. For slower PCs select Very Low
-and 1280 x 720, then try 960 x 540 if needed. Fullscreen scales the 3D
-view to the selected target height up to the native display size.
-Windowed sizes are limited to the usable desktop. VSync depends on driver.
+Auto targets 60 FPS. It adjusts 3D resolution as you move and uses
+simplified lighting. The FPS counter reports actual performance.
+On slower PCs, try Auto at 960 x 540. Low and Medium allow shadows.
+Windowed sizes are limited to the usable desktop. Some software renderers
+start at 960 x 540. Fullscreen uses the selected height as a rendering limit.
 
 School computer check
 1. Disconnect from the internet before first launch. Use a standard account.
 2. Check walking, diagonal movement, sprint, jump and low clearance.
 3. Toggle fullscreen and FPS. Check the lowest FPS during a one-minute
-   circuit in Very Low at 720p. Target 30 FPS or higher.
+   circuit in Auto. Record resolution and average FPS against the 60 FPS target.
 4. Rebind a key, change sensitivity and use Save & exit. Reopen to confirm.
 5. Copy the folder to a second PC and repeat. Record Windows version,
    CPU, GPU, RAM, graphics driver and any launch messages.

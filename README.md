@@ -4,11 +4,13 @@
 
 This first-person training course is the foundation for a university natural disaster simulator. Explore the lookout, jump barriers and crouch tunnel. Disasters and NPCs are reserved for later stages.
 
-**Offline** — extract the browser ZIP and open index.html directly. The full game is inside that file, including the engine, fonts and scene data. From a source checkout, open docs/index.html. Use a recent desktop browser with WebAssembly, WebGL 2 and hardware acceleration. School computers may restrict local files or pointer lock.
+**Offline** — extract the browser ZIP and open index.html directly. The full game is inside that file, including the engine, fonts and scene data. From a source checkout, open docs/index.html. Use a recent desktop browser with WebAssembly, WebGL 2 and hardware acceleration. Open the page in a full browser tab. If local files are blocked, use the Pages link.
 
-Click **Enter training**. Move with WASD and look with the mouse. Hold Shift to sprint, Ctrl to crouch, Space to jump and R to reset. Esc pauses and releases the mouse. Click Resume to re-enter. Browser shortcuts can override function keys. Use the settings menu for the FPS counter. Preferences depend on browser storage permissions.
+Click **Enter training**. Move with WASD and look with the mouse. If your browser blocks mouse capture, hold the left mouse button and drag, or turn with the arrow keys. Hold Shift to sprint, Ctrl to crouch, Space to jump and R to reset. Esc pauses and releases the mouse. Click Resume to re-enter. Browser shortcuts can override function keys. Use the settings menu for the FPS counter. Preferences depend on browser storage permissions.
 
-For Windows, extract the Windows ZIP and keep the executable and PCK together. This unsigned build uses the original stage-1-desktop checkpoint. Native Windows performance and operation on managed school PCs still need testing.
+For Windows, extract the Windows ZIP and keep the executable and PCK together. The executable is unsigned. Native Windows performance and operation on managed school PCs still need testing.
+
+**Performance** — Auto targets 60 FPS by adjusting the 3D rendering resolution during play. It uses simplified lighting and keeps the interface sharp. The counter reports measured FPS. Actual performance depends on the processor, graphics driver, refresh rate, power mode and browser. For a slower PC, try Auto with 960 × 540. Low and Medium offer optional shadows.
 
 ## Source
 
@@ -57,6 +59,12 @@ Commit the generated docs/index.html with your changes. GitHub Pages serves the 
     deploy=$(git commit-tree HEAD:docs -p origin/gh-pages -m "Publish $(git rev-parse --short HEAD)")
     git push origin "$deploy:refs/heads/gh-pages"
 
-The downloads branch holds the ZIPs and their SHA-256 checksums independently of the source tree. The browser smoke test uses Python Playwright with Chromium installed and runs with networking disabled for file URLs.
+The downloads branch holds the ZIPs and their SHA-256 checksums independently of the source tree. The browser smoke test uses Pillow and Python Playwright with Chromium installed and runs with networking disabled for file URLs.
 
-    python3 tests/browser.py "file://$(pwd)/docs/index.html"
+    for mode in normal denied missing; do
+        python3 tests/browser.py "file://$(pwd)/docs/index.html" "$mode"
+    done
+
+Run the moving-camera benchmark on a graphical desktop with real wall time. Compare the last two samples after Auto has had a chance to adjust.
+
+    godot --audio-driver Dummy -s tests/benchmark.gd

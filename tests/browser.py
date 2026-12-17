@@ -40,6 +40,13 @@ with sync_playwright() as p:
     assert page.locator('#cover').is_hidden(), 'Start screen covers a running game'
     if mode=='normal':
         assert page.evaluate('document.pointerLockElement === document.querySelector("canvas")')
+        # Headless Chromium follows mouse.move() with an equal opposite warp under lock.
+        # Supply one relative motion to test the captured browser-to-Godot input path.
+        page.dispatch_event("#canvas","pointermove",{"movementX":210,"movementY":-25})
+        page.wait_for_timeout(650)
+        turned=shot('look')
+        different(start,turned)
+        start=turned
     else:
         assert page.locator('#fallback').is_visible()
         page.mouse.move(90,146)
