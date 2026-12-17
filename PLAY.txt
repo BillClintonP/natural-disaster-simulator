@@ -4,8 +4,14 @@ Use a current desktop browser with WebAssembly, WebGL 2 and hardware acceleratio
 No local web server, browser extension, sign-in or internet access is required.
 If school policies block local files, use the approved GitHub Pages address.
 
-Click Enter training to capture the mouse. Press Esc to release it and pause.
+Click Enter training. Look with the mouse. If mouse capture is blocked,
+hold the left mouse button and drag, or use the arrow keys to look around.
+Press Esc to release the mouse and pause.
 Click Resume to return. WASD moves, Shift sprints, Ctrl crouches, Space jumps
 and R resets. Click settings values to change them. Some browser shortcuts
 can take priority over a binding, including F3. Settings persistence depends
 on the browser's local storage policy. Use the menu to toggle FPS if needed.
+
+Auto targets 60 FPS. It uses simplified lighting and adjusts the rendering
+resolution as you play. If performance is slow, try Auto at 960 x 540.
+The FPS counter shows real performance, which varies by computer and browser.
