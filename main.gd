@@ -18,6 +18,7 @@ var samples=0
 var timer=0.0
 var applied_size=-1
 var web_start
+var web_look
 var web_pause
 var web_running=false
 
@@ -41,9 +42,10 @@ func _ready():
 	apply_options()
 	if OS.has_feature("web"):
 		web_start=JavaScriptBridge.create_callback(start_browser)
+		web_look=JavaScriptBridge.create_callback(browser_look)
 		web_pause=JavaScriptBridge.create_callback(pause_browser)
 		get_tree().paused=true
-		JavaScriptBridge.get_interface("window").gameReady(web_start,web_pause)
+		JavaScriptBridge.get_interface("window").gameReady(web_start,web_pause,web_look)
 	else:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
@@ -51,6 +53,10 @@ func start_browser(_args):
 	web_running=true
 	timer=0.0
 	pause_game(false)
+
+func browser_look(args):
+	if web_running and not get_tree().paused:
+		player.look(Vector2(args[0],args[1]))
 
 func pause_browser(_args):
 	if web_running and not get_tree().paused:
@@ -146,7 +152,10 @@ func pause_game(state):
 	get_tree().paused=state
 	panel.visible=state
 	hud.visible=not state
-	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if state else Input.MOUSE_MODE_CAPTURED
+	if OS.has_feature("web"):
+		JavaScriptBridge.get_interface("window").setPlaying(not state)
+	else:
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if state else Input.MOUSE_MODE_CAPTURED
 	waiting=""
 	message=""
 	if state: menu()

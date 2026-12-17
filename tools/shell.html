@@ -17,7 +17,9 @@ p{line-height:1.6;color:#d4edf3;max-width:400px}
 button{margin:20px 0;padding:17px 32px;border:none;color:#102839;background:#ffba49;font:bold 17px system-ui;cursor:pointer;border-radius:4px}
 button:hover{background:#ffd384}button:disabled{opacity:.75;cursor:wait}
 small{display:block;color:#c4e1ef} a{color:inherit}
-#relock{position:fixed;top:0;left:50%;transform:translateX(-50%)}
+#fallback{position:fixed;top:13%;left:50%;transform:translateX(-50%);color:white;background:#102839ed;padding:6px 12px;font-size:clamp(11px,1.5vw,15px);border-radius:4px;white-space:nowrap;pointer-events:none}
+canvas{touch-action:none}
+@media(max-height:430px){header svg{height:24px}h1,p,button{margin:5px 0}button{padding:9px 18px}p{font-size:14px}}
 </style>
 <canvas id="canvas" tabindex="0" oncontextmenu="return false"></canvas>
 <main id="cover"><section>
@@ -27,7 +29,7 @@ small{display:block;color:#c4e1ef} a{color:inherit}
 <button id="play" disabled>Loading course…</button>
 <small id="info">WASD to move &nbsp; · &nbsp; Mouse to look &nbsp; · &nbsp; Esc for settings</small>
 </section></main>
-<button hidden id="relock">Click to regain mouse control</button>
+<div hidden id="fallback">Drag to look &nbsp; · &nbsp; Arrow keys turn &nbsp; · &nbsp; Esc pauses</div>
 <script>
 const files={'game.wasm':'@wasm@','game.pck':'@pck@'};
 async function embeddedFile(path){
@@ -41,27 +43,71 @@ async function embeddedFile(path){
 </script>
 <script>
 const canvas=document.getElementById('canvas'),play=document.getElementById('play'),
-cover=document.getElementById('cover'),relock=document.getElementById('relock');
-window.toggleScreen=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-window.gameReady=(start,pause)=>{
+cover=document.getElementById('cover'),fallback=document.getElementById('fallback');
+let playing=false, captured=false, ready=false, drag=null, lastX=0, lastY=0;
+window.toggleScreen=async ()=>{
+ try{
+  if(document.fullscreenElement) await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+ }catch(e){console.warn('Fullscreen unavailable in this browser',e)}
+};
+function useDrag(){
+ if(playing && document.pointerLockElement!==canvas) fallback.hidden=false;
+}
+window.setPlaying=async active=>{
+ playing=active;
+ drag=null;
+ fallback.hidden=true;
+ if(!active){
+  if(document.pointerLockElement===canvas) document.exitPointerLock();
+  return;
+ }
+ canvas.focus();
+ if(!canvas.requestPointerLock){useDrag();return}
+ try{
+  await canvas.requestPointerLock();
+  if(!document.pointerLockElement) useDrag();
+ }catch(e){useDrag()}
+};
+window.gameReady=(start,pause,look)=>{
+ ready=true;
  play.disabled=false;
  play.textContent='Enter training   →';
- play.onclick=()=>{cover.hidden=true;canvas.focus();start()};
+ play.onclick=()=>{cover.hidden=true;start()};
  document.addEventListener('pointerlockchange',()=>{
-    relock.hidden=true;
-    if(!document.pointerLockElement)pause();
+   const hadLock=captured;
+   captured=document.pointerLockElement===canvas;
+   if(captured){
+     fallback.hidden=true;
+     if(!playing)document.exitPointerLock();
+   }else if(hadLock && playing) pause();
  });
- document.addEventListener('pointerlockerror',()=>{relock.hidden=false});
- relock.onclick=()=>{canvas.focus();start()};
+ document.addEventListener('pointerlockerror',useDrag);
+ canvas.addEventListener('pointerdown',e=>{
+   if(!playing || captured || e.button!==0)return;
+   drag=e.pointerId;
+   lastX=e.clientX; lastY=e.clientY;
+   canvas.setPointerCapture(e.pointerId);
+ });
+ canvas.addEventListener('lostpointercapture',()=>{drag=null});
+ canvas.addEventListener('pointermove',e=>{
+   if(!playing)return;
+   if(captured)look(e.movementX,e.movementY);
+   else if(e.pointerId===drag){
+     look(e.clientX-lastX,e.clientY-lastY);
+     lastX=e.clientX; lastY=e.clientY;
+   }
+ });
 };
 function fail(e){
  console.error(e);
+ if(ready)return;
  cover.hidden=false;play.disabled=true;play.textContent='Unable to start';
  document.getElementById('info').textContent='Use a current desktop browser with WebGL 2, WebAssembly and hardware acceleration enabled. '+e;
 }
 window.addEventListener('unhandledrejection',e=>fail(e.reason));
 try{
- if(!window.DecompressionStream || !window.WebAssembly || !canvas.getContext('webgl2')) throw Error('Unsupported browser or GPU.');
+ if(!window.DecompressionStream || !window.WebAssembly || !canvas.getContext('webgl2',{antialias:false,alpha:false})) throw Error('Unsupported browser or GPU.');
  const engine=new Engine({canvas,executable:'game',canvasResizePolicy:2,args:['--audio-driver','Dummy']});
  engine.startGame().catch(fail);
 }catch(e){fail(e)}

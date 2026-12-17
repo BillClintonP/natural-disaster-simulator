@@ -39,11 +39,18 @@ func look(motion: Vector2):
 	eye.rotation.x = clampf(eye.rotation.x-motion.y*sensitivity,-1.49,1.49)
 
 func _unhandled_input(event):
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if event is InputEventMouseMotion: look(event.screen_relative)
+	if OS.has_feature("web") or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event is InputEventMouseMotion and not OS.has_feature("web"): look(event.screen_relative)
 		if event.is_action_pressed("reset"): reset()
 
+func turn_key(code):
+	# Custom bindings take precedence over alternative camera controls.
+	return int(Input.is_physical_key_pressed(code) and not code in get_parent().keys.values())
+
 func _physics_process(dt):
+	if OS.has_feature("web"):
+		var turn = Vector2(turn_key(KEY_RIGHT)-turn_key(KEY_LEFT),turn_key(KEY_DOWN)-turn_key(KEY_UP))
+		if turn != Vector2.ZERO: look(turn*dt*920.0)
 	if position.y < -6:
 		reset()
 		return
