@@ -2,7 +2,7 @@
 set -eu
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
-for test in course options; do
+for test in course options speed; do
     status=0
     timeout 30 godot --headless --fixed-fps 60 -s tests/$test.gd >"$log" 2>&1 || status=$?
     head -40 "$log"
